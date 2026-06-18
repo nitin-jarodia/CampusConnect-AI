@@ -9,12 +9,16 @@ function split(value: string) {
 }
 
 export function ProfilePage() {
-  const { profile, refresh } = useAuth();
+  const { user, profile, refresh } = useAuth();
   const [current, setCurrent] = useState<Profile | null>(profile);
+  const [studentName, setStudentName] = useState(user?.name || "");
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    api<{ profile: Profile }>("/profile").then((data) => setCurrent(data.profile));
+    api<{ profile: Profile; user: { name: string; email: string } }>("/profile").then((data) => {
+      setCurrent(data.profile);
+      setStudentName(data.user.name);
+    });
   }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -28,6 +32,7 @@ export function ProfilePage() {
         cgpa: Number(form.get("cgpa")),
         backlogs: Number(form.get("backlogs")),
         targetRole: form.get("targetRole"),
+        name: form.get("name"),
         interests: split(String(form.get("interests"))),
         skills: split(String(form.get("skills"))),
         projects: split(String(form.get("projects"))),
@@ -52,12 +57,14 @@ export function ProfilePage() {
         <StatCard label="Completion" value={`${current.completion}%`} hint="Higher completion improves matching" />
         <StatCard label="Target role" value={current.targetRole} hint="Used for resume and skills" />
         <StatCard label="Skills listed" value={current.skills.length} hint="Compared against drives" />
+        <StatCard label="Resume" value={current.resumeUrl ? "Uploaded" : "Missing"} hint={current.resumeUrl || "Analyze a PDF resume"} />
       </section>
 
       {saved && <div className="success-box">Profile updated. Recommendations will reflect the latest data.</div>}
 
       <form className="card profile-form" onSubmit={submit}>
         <div className="form-grid">
+          <label>Full name<input name="name" defaultValue={studentName} /></label>
           <label>Branch<input name="branch" defaultValue={current.branch} /></label>
           <label>Year<input name="year" type="number" min="1" max="5" defaultValue={current.year} /></label>
           <label>CGPA<input name="cgpa" type="number" step="0.1" min="0" max="10" defaultValue={current.cgpa} /></label>

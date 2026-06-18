@@ -428,6 +428,24 @@ button {
   margin-bottom: 20px;
 }
 
+.checkbox-filter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  grid-auto-flow: column;
+  gap: 8px;
+  min-width: max-content;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 0 14px;
+  color: var(--ink);
+  background: white;
+}
+
+.checkbox-filter input {
+  width: auto;
+}
+
 input,
 select,
 textarea {

@@ -6,6 +6,7 @@ import type { ResumeReport } from "../types";
 export function ResumePage() {
   const [reports, setReports] = useState<ResumeReport[]>([]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   async function load() {
     const data = await api<{ reports: ResumeReport[] }>("/resume");
@@ -19,10 +20,16 @@ export function ResumePage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setLoading(true);
+    setError("");
     const form = new FormData(event.currentTarget);
-    await api("/resume/analyze", { method: "POST", body: form });
-    await load();
-    setLoading(false);
+    try {
+      await api("/resume/analyze", { method: "POST", body: form });
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to analyze this resume.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   const latest = reports[0];
@@ -40,6 +47,7 @@ export function ResumePage() {
         <input name="targetRole" placeholder="Target role, e.g. Software Engineer" />
         <button className="primary-button" disabled={loading}>{loading ? "Analyzing..." : "Analyze resume"}</button>
       </form>
+      {error && <div className="error-box">{error}</div>}
 
       {latest ? (
         <section className="detail-grid">

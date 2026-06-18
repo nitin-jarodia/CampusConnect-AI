@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { Role } from "@prisma/client";
 import { z } from "zod";
-import { stringifyList } from "../lib/json.js";
+import { parseList, stringifyList } from "../lib/json.js";
 import { prisma } from "../lib/prisma.js";
 import { serializeEvent } from "../lib/serializers.js";
 import { requireAuth, requireRole, type AuthRequest } from "../middleware/auth.js";
@@ -24,24 +24,38 @@ const eventSchema = z.object({
 });
 
 eventsRouter.get("/", requireAuth, async (req: AuthRequest, res) => {
-  const { search = "", category, branch, tag, page = "1", limit = "12" } = req.query;
+  const { search = "", category, branch, tag, sort = "upcoming", page = "1", limit = "12" } = req.query;
   const take = Math.min(Number(limit) || 12, 50);
   const skip = ((Number(page) || 1) - 1) * take;
+  const where = {
+    status: "PUBLISHED" as const,
+    OR: String(search)
+      ? [
+          { title: { contains: String(search) } },
+          { club: { contains: String(search) } },
+          { description: { contains: String(search) } },
+          { tags: { contains: String(search) } }
+        ]
+      : undefined,
+    category: category ? String(category) : undefined,
+    branchEligibility: branch ? { contains: String(branch) } : undefined,
+    tags: tag ? { contains: String(tag) } : undefined
+  };
+  const orderBy =
+    sort === "popular"
+      ? { registrations: { _count: "desc" as const } }
+      : sort === "newest"
+        ? { createdAt: "desc" as const }
+        : { startsAt: "asc" as const };
 
   const events = await prisma.event.findMany({
-    where: {
-      status: "PUBLISHED",
-      title: { contains: String(search) },
-      category: category ? String(category) : undefined,
-      branchEligibility: branch ? { contains: String(branch) } : undefined,
-      tags: tag ? { contains: String(tag) } : undefined
-    },
+    where,
     include: { registrations: true, bookmarks: true },
-    orderBy: { startsAt: "asc" },
+    orderBy,
     skip,
     take
   });
-  const total = await prisma.event.count({ where: { status: "PUBLISHED" } });
+  const total = await prisma.event.count({ where });
 
   return res.json({ items: events.map((event) => serializeEvent(event, req.user!.id)), total, page: Number(page) || 1 });
 });
@@ -113,8 +127,25 @@ eventsRouter.delete("/:id", requireAuth, requireRole(Role.ORGANIZER, Role.SUPER_
 
 eventsRouter.post("/:id/register", requireAuth, async (req: AuthRequest, res) => {
   const eventId = String(req.params.id);
-  const event = await prisma.event.findUnique({ where: { id: eventId }, include: { registrations: true } });
+  const [event, profile] = await Promise.all([
+    prisma.event.findUnique({ where: { id: eventId }, include: { registrations: true } }),
+    prisma.profile.findUnique({ where: { userId: req.user!.id } })
+  ]);
   if (!event) return res.status(404).json({ message: "Event not found" });
+  if (!profile) return res.status(400).json({ message: "Complete your profile before registering for events." });
+
+  const branches = parseList(event.branchEligibility);
+  const branchOk = branches.length === 0 || branches.includes(profile.branch);
+  const yearOk = (!event.minYear || profile.year >= event.minYear) && (!event.maxYear || profile.year <= event.maxYear);
+  if (!branchOk || !yearOk) {
+    return res.status(400).json({
+      message: "You are not eligible for this event.",
+      reasons: [
+        branchOk ? "Branch criteria met" : `Open to ${branches.join(", ")}`,
+        yearOk ? "Year criteria met" : `Allowed years ${event.minYear || 1}-${event.maxYear || 5}`
+      ]
+    });
+  }
 
   const registeredCount = event.registrations.filter((item) => item.status !== "CANCELLED").length;
   const status = registeredCount >= event.seats ? "WAITLISTED" : "REGISTERED";

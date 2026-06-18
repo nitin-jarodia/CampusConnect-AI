@@ -18,6 +18,7 @@ export type Profile = {
   projects: string[];
   certifications: string[];
   targetRole: string;
+  resumeUrl?: string;
   completion: number;
 };
 

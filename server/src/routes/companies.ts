@@ -24,28 +24,41 @@ const companySchema = z.object({
 });
 
 companiesRouter.get("/", requireAuth, async (req: AuthRequest, res) => {
-  const { search = "", branch, skill, page = "1", limit = "12" } = req.query;
+  const { search = "", branch, skill, sort = "deadline", eligible, page = "1", limit = "12" } = req.query;
   const take = Math.min(Number(limit) || 12, 50);
   const skip = ((Number(page) || 1) - 1) * take;
   const profile = await prisma.profile.findUnique({ where: { userId: req.user!.id } });
   const applications = await prisma.companyApplication.findMany({ where: { userId: req.user!.id } });
   const appliedIds = new Set(applications.map((application) => application.companyId));
 
-  const companies = await prisma.company.findMany({
-    where: {
-      status: "OPEN",
-      name: { contains: String(search) },
-      eligibleBranches: branch ? { contains: String(branch) } : undefined,
-      requiredSkills: skill ? { contains: String(skill) } : undefined
-    },
-    orderBy: { deadline: "asc" },
-    skip,
-    take
-  });
-  const total = await prisma.company.count({ where: { status: "OPEN" } });
+  const where = {
+    status: "OPEN",
+    OR: String(search)
+      ? [
+          { name: { contains: String(search) } },
+          { role: { contains: String(search) } },
+          { description: { contains: String(search) } },
+          { requiredSkills: { contains: String(search) } }
+        ]
+      : undefined,
+    eligibleBranches: branch ? { contains: String(branch) } : undefined,
+    requiredSkills: skill ? { contains: String(skill) } : undefined
+  };
+  const orderBy =
+    sort === "package"
+      ? { packageLpa: "desc" as const }
+      : sort === "match" || sort === "eligibility"
+        ? { deadline: "asc" as const }
+        : { deadline: "asc" as const };
+
+  const allCompanies = await prisma.company.findMany({ where, orderBy });
+  const serialized = allCompanies.map((company) => serializeCompany(company, profile, appliedIds.has(company.id)));
+  const filtered = eligible === "true" ? serialized.filter((company) => company.eligibility?.eligible) : serialized;
+  const sorted = sort === "match" ? filtered.sort((a, b) => (b.match?.score ?? 0) - (a.match?.score ?? 0)) : filtered;
+  const total = sorted.length;
 
   return res.json({
-    items: companies.map((company) => serializeCompany(company, profile, appliedIds.has(company.id))),
+    items: sorted.slice(skip, skip + take),
     total,
     page: Number(page) || 1
   });
@@ -86,6 +99,30 @@ companiesRouter.get("/:id", requireAuth, async (req: AuthRequest, res) => {
 
   if (!company) return res.status(404).json({ message: "Company not found" });
   return res.json({ company: serializeCompany(company, profile, Boolean(application)) });
+});
+
+companiesRouter.get("/:id/eligibility", requireAuth, async (req: AuthRequest, res) => {
+  const companyId = String(req.params.id);
+  const [company, profile, application] = await Promise.all([
+    prisma.company.findUnique({ where: { id: companyId } }),
+    prisma.profile.findUnique({ where: { userId: req.user!.id } }),
+    prisma.companyApplication.findUnique({
+      where: { userId_companyId: { userId: req.user!.id, companyId } }
+    })
+  ]);
+
+  if (!company) return res.status(404).json({ message: "Company not found" });
+  const serialized = serializeCompany(company, profile, Boolean(application));
+  return res.json({
+    company: serialized,
+    result: {
+      eligible: Boolean(serialized.eligibility?.eligible),
+      match: serialized.match,
+      reasons: serialized.eligibility?.reasons ?? [],
+      missingSkills: serialized.eligibility?.missingSkills ?? [],
+      canApply: Boolean(serialized.eligibility?.eligible && !serialized.applied)
+    }
+  });
 });
 
 companiesRouter.put(

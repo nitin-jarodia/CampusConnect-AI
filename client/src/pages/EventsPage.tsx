@@ -8,13 +8,19 @@ export function EventsPage() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
+  const [sort, setSort] = useState("upcoming");
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    setLoading(true);
     const params = new URLSearchParams();
     if (search) params.set("search", search);
     if (category) params.set("category", category);
-    api<{ items: EventItem[] }>(`/events?${params}`).then((data) => setEvents(data.items));
-  }, [search, category]);
+    params.set("sort", sort);
+    api<{ items: EventItem[] }>(`/events?${params}`)
+      .then((data) => setEvents(data.items))
+      .finally(() => setLoading(false));
+  }, [search, category, sort]);
 
   return (
     <div className="page">
@@ -32,8 +38,14 @@ export function EventsPage() {
           <option>Hackathon</option>
           <option>Career</option>
         </select>
+        <select value={sort} onChange={(event) => setSort(event.target.value)}>
+          <option value="upcoming">Upcoming first</option>
+          <option value="popular">Most popular</option>
+          <option value="newest">Newest</option>
+        </select>
       </div>
 
+      {loading && <div className="card">Loading events...</div>}
       <section className="cards-grid">
         {events.map((event) => (
           <Link className="opportunity-card" to={`/events/${event.id}`} key={event.id}>

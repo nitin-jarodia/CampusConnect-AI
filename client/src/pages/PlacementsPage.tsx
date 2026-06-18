@@ -7,12 +7,22 @@ import type { Company } from "../types";
 export function PlacementsPage() {
   const [companies, setCompanies] = useState<Company[]>([]);
   const [search, setSearch] = useState("");
+  const [skill, setSkill] = useState("");
+  const [sort, setSort] = useState("deadline");
+  const [eligibleOnly, setEligibleOnly] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    setLoading(true);
     const params = new URLSearchParams();
     if (search) params.set("search", search);
-    api<{ items: Company[] }>(`/companies?${params}`).then((data) => setCompanies(data.items));
-  }, [search]);
+    if (skill) params.set("skill", skill);
+    if (eligibleOnly) params.set("eligible", "true");
+    params.set("sort", sort);
+    api<{ items: Company[] }>(`/companies?${params}`)
+      .then((data) => setCompanies(data.items))
+      .finally(() => setLoading(false));
+  }, [search, skill, sort, eligibleOnly]);
 
   return (
     <div className="page">
@@ -24,8 +34,19 @@ export function PlacementsPage() {
 
       <div className="filters">
         <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search companies or roles..." />
+        <input value={skill} onChange={(event) => setSkill(event.target.value)} placeholder="Filter by skill, e.g. React" />
+        <select value={sort} onChange={(event) => setSort(event.target.value)}>
+          <option value="deadline">Deadline first</option>
+          <option value="match">Best match</option>
+          <option value="package">Highest package</option>
+        </select>
+        <label className="checkbox-filter">
+          <input type="checkbox" checked={eligibleOnly} onChange={(event) => setEligibleOnly(event.target.checked)} />
+          Eligible only
+        </label>
       </div>
 
+      {loading && <div className="card">Loading placement drives...</div>}
       <section className="cards-grid">
         {companies.map((company) => (
           <Link className="opportunity-card" to={`/placements/${company.id}`} key={company.id}>

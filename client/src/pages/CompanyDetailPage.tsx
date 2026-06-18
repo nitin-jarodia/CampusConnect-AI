@@ -7,7 +7,9 @@ import type { Company } from "../types";
 export function CompanyDetailPage() {
   const { id } = useParams();
   const [company, setCompany] = useState<Company | null>(null);
+  const [eligibilityResult, setEligibilityResult] = useState<any>(null);
   const [message, setMessage] = useState("");
+  const [messageTone, setMessageTone] = useState<"success" | "error">("success");
 
   async function load() {
     const data = await api<{ company: Company }>(`/companies/${id}`);
@@ -19,9 +21,25 @@ export function CompanyDetailPage() {
   }, [id]);
 
   async function apply() {
-    await api(`/companies/${id}/apply`, { method: "POST" });
-    setMessage("Application submitted to the placement cell.");
-    load();
+    try {
+      await api(`/companies/${id}/apply`, { method: "POST" });
+      setMessage("Application submitted to the placement cell.");
+      setMessageTone("success");
+      load();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unable to apply for this drive.");
+      setMessageTone("error");
+    }
+  }
+
+  async function checkEligibility() {
+    try {
+      const data = await api(`/companies/${id}/eligibility`);
+      setEligibilityResult(data);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unable to check eligibility.");
+      setMessageTone("error");
+    }
   }
 
   if (!company) return <div className="page"><div className="card">Loading company...</div></div>;
@@ -33,13 +51,22 @@ export function CompanyDetailPage() {
         title={`${company.name} · ${company.role}`}
         description={company.description}
         actions={
-          <button className="primary-button" onClick={apply} disabled={!company.eligibility?.eligible || company.applied}>
-            {company.applied ? "Applied" : company.eligibility?.eligible ? "Apply now" : "Not eligible yet"}
-          </button>
+          <>
+            <button className="secondary-button" onClick={checkEligibility}>Am I eligible?</button>
+            <button className="primary-button" onClick={apply} disabled={!company.eligibility?.eligible || company.applied}>
+              {company.applied ? "Applied" : company.eligibility?.eligible ? "Apply now" : "Not eligible yet"}
+            </button>
+          </>
         }
       />
 
-      {message && <div className="success-box">{message}</div>}
+      {message && <div className={messageTone === "success" ? "success-box" : "error-box"}>{message}</div>}
+      {eligibilityResult && (
+        <div className={eligibilityResult.result.eligible ? "success-box" : "error-box"}>
+          <strong>{eligibilityResult.result.eligible ? "You are eligible for this drive." : "You are not eligible yet."}</strong>
+          <p>{eligibilityResult.result.match?.nextActions?.[0] || eligibilityResult.result.reasons?.[0]}</p>
+        </div>
+      )}
 
       <section className="detail-grid">
         <article className="card">

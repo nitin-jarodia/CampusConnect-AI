@@ -8,10 +8,8 @@ import type {
   NotificationItem,
   Profile,
   ReadinessScore,
-  Recommendation,
   ResumeReport,
-  SmartAlert,
-  WeeklyAction
+  SmartAlert
 } from "../types";
 
 type Dashboard = {
@@ -19,9 +17,7 @@ type Dashboard = {
   registeredEvents: EventItem[];
   eligibleCompanies: Company[];
   latestResume: ResumeReport | null;
-  recommendations: Recommendation[];
   readiness: ReadinessScore;
-  weeklyPlan: WeeklyAction[];
   smartAlerts: SmartAlert[];
   notifications: NotificationItem[];
   stats: {
@@ -47,7 +43,7 @@ export function DashboardPage() {
       <PageHeader
         eyebrow="Personalized command center"
         title="Your campus and career dashboard"
-        description="Track what matters this week: registered events, eligible drives, AI recommendations, resume readiness, and notifications."
+        description="Track registered events, eligible drives, resume readiness, alerts, and the profile signals that shape your campus decisions."
       />
 
       <section className="stats-grid">
@@ -79,51 +75,20 @@ export function DashboardPage() {
         </article>
 
         <article className="card">
-          <h2>Smart alerts</h2>
+          <h2>Alerts</h2>
           <div className="compact-list">
             {data.smartAlerts.map((alert) => (
-              <Link to={alert.actionUrl || "/notifications"} key={`${alert.type}-${alert.title}`}>
+              <Link to={alert.actionUrl?.startsWith("/notifications") ? "/dashboard" : alert.actionUrl || "/dashboard"} key={`${alert.type}-${alert.title}`}>
                 <strong>{alert.title}</strong>
                 <small>{alert.message}</small>
               </Link>
             ))}
-          </div>
-        </article>
-
-        <article className="card span-2">
-          <div className="section-title">
-            <h2>This week’s action plan</h2>
-            <Link to="/recommendations">Open AI plan</Link>
-          </div>
-          <div className="item-list">
-            {data.weeklyPlan.map((action) => (
-              <Link className="list-item action-item" key={`${action.type}-${action.title}`} to={action.actionUrl || "/dashboard"}>
-                <Badge tone={action.priority === "High" ? "warn" : "brand"}>{action.priority}</Badge>
-                <div>
-                  <h3>{action.title}</h3>
-                  <p>{action.reason}</p>
-                </div>
-              </Link>
+            {data.notifications.map((notification) => (
+              <span key={notification.id}>
+                <strong>{notification.title}</strong>
+                <small>{notification.message}</small>
+              </span>
             ))}
-          </div>
-        </article>
-
-        <article className="card span-2">
-          <div className="section-title">
-            <h2>AI recommendations</h2>
-            <Link to="/recommendations">View all</Link>
-          </div>
-          <div className="item-list">
-            {data.recommendations.map((item) => (
-              <Link className="list-item" key={`${item.type}-${item.targetId}`} to={item.type === "EVENT" ? `/events/${item.targetId}` : `/placements/${item.targetId}`}>
-                <div>
-                  <Badge tone="brand">{item.score}% match</Badge>
-                  <h3>{item.title}</h3>
-                  <p>{item.reason}</p>
-                </div>
-              </Link>
-            ))}
-            {!data.recommendations.length && <EmptyState title="No matches yet" body="Complete your profile to unlock explainable recommendations." />}
           </div>
         </article>
 

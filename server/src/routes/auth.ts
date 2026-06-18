@@ -11,8 +11,7 @@ export const authRouter = Router();
 const authSchema = z.object({
   name: z.string().min(2).optional(),
   email: z.string().email(),
-  password: z.string().min(6),
-  role: z.nativeEnum(Role).optional()
+  password: z.string().min(8)
 });
 
 authRouter.post("/register", async (req, res, next) => {
@@ -29,19 +28,17 @@ authRouter.post("/register", async (req, res, next) => {
         name: input.name || input.email.split("@")[0],
         email: input.email.toLowerCase(),
         passwordHash: await hashPassword(input.password),
-        role: input.role || "STUDENT",
+        role: Role.STUDENT,
         profile:
-          (input.role || "STUDENT") === "STUDENT"
-            ? {
-                create: {
-                  branch: "Computer Science",
-                  year: 3,
-                  cgpa: 8,
-                  interests: JSON.stringify(["AI", "Web Development"]),
-                  skills: JSON.stringify(["JavaScript", "React", "Git"])
-                }
+          {
+            create: {
+              branch: "Computer Science",
+              year: 3,
+              cgpa: 8,
+              interests: JSON.stringify(["AI", "Web Development"]),
+              skills: JSON.stringify(["JavaScript", "React", "Git"])
               }
-            : undefined
+          }
       },
       include: { profile: true }
     });

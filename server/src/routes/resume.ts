@@ -22,6 +22,12 @@ resumeRouter.get("/", requireAuth, async (req: AuthRequest, res) => {
 resumeRouter.post("/analyze", requireAuth, upload.single("resume"), async (req: AuthRequest, res, next) => {
   try {
     const input = z.object({ targetRole: z.string().optional() }).parse(req.body);
+    if (!req.file) {
+      return res.status(400).json({ message: "Please upload a resume PDF." });
+    }
+    if (req.file.mimetype !== "application/pdf") {
+      return res.status(400).json({ message: "Only PDF resumes are supported." });
+    }
     const profile = await prisma.profile.findUnique({ where: { userId: req.user!.id } });
     const targetRole = input.targetRole || profile?.targetRole || "Software Engineer";
     const fileName = req.file?.originalname || "resume.pdf";
@@ -51,6 +57,10 @@ resumeRouter.post("/analyze", requireAuth, upload.single("resume"), async (req: 
         targetRole
       }
     });
+    await prisma.profile.update({
+      where: { userId: req.user!.id },
+      data: { resumeUrl: fileName }
+    }).catch(() => undefined);
 
     await prisma.notification.create({
       data: {

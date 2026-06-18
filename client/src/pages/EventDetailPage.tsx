@@ -8,6 +8,7 @@ export function EventDetailPage() {
   const { id } = useParams();
   const [event, setEvent] = useState<EventItem | null>(null);
   const [message, setMessage] = useState("");
+  const [messageTone, setMessageTone] = useState<"success" | "error">("success");
 
   async function load() {
     const data = await api<{ event: EventItem }>(`/events/${id}`);
@@ -19,9 +20,15 @@ export function EventDetailPage() {
   }, [id]);
 
   async function register() {
-    await api(`/events/${id}/register`, { method: "POST" });
-    setMessage("Registration updated. Check notifications for confirmation.");
-    load();
+    try {
+      await api(`/events/${id}/register`, { method: "POST" });
+      setMessage("Registration updated. Check notifications for confirmation.");
+      setMessageTone("success");
+      load();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unable to register for this event.");
+      setMessageTone("error");
+    }
   }
 
   async function bookmark() {
@@ -45,7 +52,7 @@ export function EventDetailPage() {
         }
       />
 
-      {message && <div className="success-box">{message}</div>}
+      {message && <div className={messageTone === "success" ? "success-box" : "error-box"}>{message}</div>}
 
       <section className="detail-grid">
         <article className="card span-2">

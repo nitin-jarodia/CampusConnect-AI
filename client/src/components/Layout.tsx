@@ -1,4 +1,4 @@
-import { Bell, Briefcase, CalendarDays, Gauge, GraduationCap, LogOut, Sparkles, UserRound } from "lucide-react";
+import { Briefcase, CalendarDays, Gauge, GraduationCap, LogOut, UserRound } from "lucide-react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext";
 
@@ -6,17 +6,13 @@ const navItems = [
   { to: "/dashboard", label: "Dashboard", icon: Gauge },
   { to: "/events", label: "Events", icon: CalendarDays },
   { to: "/placements", label: "Placements", icon: Briefcase },
-  { to: "/recommendations", label: "AI Picks", icon: Sparkles },
   { to: "/resume", label: "Resume", icon: GraduationCap },
-  { to: "/notifications", label: "Notifications", icon: Bell },
   { to: "/profile", label: "Profile", icon: UserRound }
 ];
 
 export function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const adminVisible = user?.role === "SUPER_ADMIN" || user?.role === "PLACEMENT_ADMIN" || user?.role === "ORGANIZER";
-
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -35,12 +31,6 @@ export function Layout() {
               {item.label}
             </NavLink>
           ))}
-          {adminVisible && (
-            <NavLink to="/admin" className={({ isActive }) => `nav-item ${isActive ? "active" : ""}`}>
-              <Gauge size={18} />
-              Admin
-            </NavLink>
-          )}
         </nav>
 
         <div className="sidebar-card">
