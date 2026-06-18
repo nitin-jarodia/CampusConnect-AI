@@ -1,0 +1,19 @@
+{
+  "name": "campusconnect-ai",
+  "private": true,
+  "version": "1.0.0",
+  "description": "CampusConnect AI - AI-Powered Campus & Career Growth Platform",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w server && npm run build -w client",
+    "seed": "npm run seed -w server",
+    "db:push": "npm run db:push -w server"
+  },
+  "devDependencies": {
+    "concurrently": "latest"
+  }
+}

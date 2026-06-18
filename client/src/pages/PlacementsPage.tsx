@@ -1,0 +1,53 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { api } from "../api";
+import { Badge, EmptyState, PageHeader } from "../components/Ui";
+import type { Company } from "../types";
+
+export function PlacementsPage() {
+  const [companies, setCompanies] = useState<Company[]>([]);
+  const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (search) params.set("search", search);
+    api<{ items: Company[] }>(`/companies?${params}`).then((data) => setCompanies(data.items));
+  }, [search]);
+
+  return (
+    <div className="page">
+      <PageHeader
+        eyebrow="Placement portal"
+        title="Track drives and eligibility"
+        description="See company requirements, deadlines, process stages, package, and whether your profile is eligible right now."
+      />
+
+      <div className="filters">
+        <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search companies or roles..." />
+      </div>
+
+      <section className="cards-grid">
+        {companies.map((company) => (
+          <Link className="opportunity-card" to={`/placements/${company.id}`} key={company.id}>
+            <div className="card-topline">
+              <Badge tone={company.eligibility?.eligible ? "success" : "warn"}>
+                {company.eligibility?.eligible ? "Eligible" : "Improve match"}
+              </Badge>
+              <span>{company.packageLpa} LPA</span>
+            </div>
+            <h2>{company.name}</h2>
+            <p>{company.role} · {company.location}</p>
+            <div className="meta-row">
+              <span>Deadline {new Date(company.deadline).toLocaleDateString()}</span>
+              <span>CGPA {company.minCgpa}+</span>
+            </div>
+            <div className="tag-row">
+              {company.requiredSkills.slice(0, 4).map((skill) => <Badge key={skill}>{skill}</Badge>)}
+            </div>
+          </Link>
+        ))}
+      </section>
+      {!companies.length && <EmptyState title="No drives found" body="Try searching another role or wait for placement updates." />}
+    </div>
+  );
+}

@@ -1,0 +1,91 @@
+export type Role = "STUDENT" | "ORGANIZER" | "PLACEMENT_ADMIN" | "SUPER_ADMIN";
+
+export type User = {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+};
+
+export type Profile = {
+  id: string;
+  branch: string;
+  year: number;
+  cgpa: number;
+  backlogs: number;
+  interests: string[];
+  skills: string[];
+  projects: string[];
+  certifications: string[];
+  targetRole: string;
+  completion: number;
+};
+
+export type EventItem = {
+  id: string;
+  title: string;
+  category: string;
+  club: string;
+  description: string;
+  venue: string;
+  startsAt: string;
+  endsAt: string;
+  seats: number;
+  seatsLeft: number;
+  registeredCount: number;
+  branchEligibility: string[];
+  tags: string[];
+  isRegistered: boolean;
+  isBookmarked: boolean;
+};
+
+export type Company = {
+  id: string;
+  name: string;
+  role: string;
+  packageLpa: number;
+  location: string;
+  deadline: string;
+  description: string;
+  processStages: string[];
+  eligibleBranches: string[];
+  minCgpa: number;
+  maxBacklogs: number;
+  requiredSkills: string[];
+  applied: boolean;
+  eligibility?: {
+    eligible: boolean;
+    reasons: string[];
+    missingSkills: string[];
+  };
+};
+
+export type Recommendation = {
+  type: "EVENT" | "COMPANY";
+  targetId: string;
+  title: string;
+  score: number;
+  reason: string;
+};
+
+export type ResumeReport = {
+  id: string;
+  fileName: string;
+  score: number;
+  extractedSkills: string[];
+  missingSections: string[];
+  strengths: string[];
+  improvements: string[];
+  targetRole?: string;
+  createdAt: string;
+};
+
+export type NotificationItem = {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  read: boolean;
+  actionUrl?: string;
+  createdAt: string;
+};

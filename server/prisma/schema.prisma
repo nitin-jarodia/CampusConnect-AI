@@ -1,0 +1,222 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  ORGANIZER
+  PLACEMENT_ADMIN
+  SUPER_ADMIN
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+}
+
+enum RegistrationStatus {
+  REGISTERED
+  WAITLISTED
+  ATTENDED
+  CANCELLED
+}
+
+enum ApplicationStatus {
+  REGISTERED
+  SHORTLISTED
+  REJECTED
+  SELECTED
+  WITHDRAWN
+}
+
+enum NotificationType {
+  EVENT
+  PLACEMENT
+  RESUME
+  ANNOUNCEMENT
+  SYSTEM
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(STUDENT)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  profile            Profile?
+  events             Event[]             @relation("OrganizerEvents")
+  eventRegistrations EventRegistration[]
+  eventBookmarks     EventBookmark[]
+  companyApplications CompanyApplication[]
+  notifications      Notification[]
+  resumeReports      ResumeReport[]
+  recommendations    Recommendation[]
+  announcements      Announcement[]
+}
+
+model Profile {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  branch         String
+  year           Int
+  cgpa           Float
+  backlogs       Int      @default(0)
+  interests      String   @default("[]")
+  skills         String   @default("[]")
+  projects       String   @default("[]")
+  certifications String   @default("[]")
+  targetRole     String   @default("Software Engineer")
+  resumeUrl      String?
+  completion     Int      @default(35)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Event {
+  id              String      @id @default(cuid())
+  title           String
+  category        String
+  club            String
+  description     String
+  venue           String
+  startsAt        DateTime
+  endsAt          DateTime
+  seats           Int
+  branchEligibility String   @default("[]")
+  minYear         Int?
+  maxYear         Int?
+  tags            String     @default("[]")
+  status          EventStatus @default(PUBLISHED)
+  organizerId     String
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  organizer     User                @relation("OrganizerEvents", fields: [organizerId], references: [id])
+  registrations EventRegistration[]
+  bookmarks     EventBookmark[]
+}
+
+model EventRegistration {
+  id        String             @id @default(cuid())
+  userId    String
+  eventId   String
+  status    RegistrationStatus @default(REGISTERED)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, eventId])
+}
+
+model EventBookmark {
+  id        String   @id @default(cuid())
+  userId    String
+  eventId   String
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, eventId])
+}
+
+model Company {
+  id                String   @id @default(cuid())
+  name              String
+  logo              String?
+  role              String
+  packageLpa        Float
+  location          String
+  deadline          DateTime
+  description       String
+  processStages     String   @default("[]")
+  eligibleBranches  String   @default("[]")
+  minCgpa           Float
+  maxBacklogs       Int      @default(0)
+  requiredSkills    String   @default("[]")
+  status            String   @default("OPEN")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  applications CompanyApplication[]
+}
+
+model CompanyApplication {
+  id        String            @id @default(cuid())
+  userId    String
+  companyId String
+  status    ApplicationStatus @default(REGISTERED)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, companyId])
+}
+
+model ResumeReport {
+  id               String   @id @default(cuid())
+  userId           String
+  fileName         String
+  score            Int
+  extractedSkills  String   @default("[]")
+  missingSections  String   @default("[]")
+  strengths        String   @default("[]")
+  improvements     String   @default("[]")
+  targetRole       String?
+  createdAt        DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Recommendation {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String
+  targetId  String
+  title     String
+  score     Int
+  reason    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  title     String
+  message   String
+  read      Boolean          @default(false)
+  actionUrl String?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Announcement {
+  id        String   @id @default(cuid())
+  authorId  String
+  audience  String
+  title     String
+  body      String
+  createdAt DateTime @default(now())
+
+  author User @relation(fields: [authorId], references: [id])
+}
