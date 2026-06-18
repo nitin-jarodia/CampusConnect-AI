@@ -9,8 +9,12 @@ const ROLE_SKILLS: Record<string, string[]> = {
   "Product Manager": ["Communication", "User Research", "Analytics", "Roadmapping", "Leadership"]
 };
 
+export function getRoleSkills(targetRole = "Software Engineer") {
+  return ROLE_SKILLS[targetRole] ?? ROLE_SKILLS["Software Engineer"];
+}
+
 export function analyzeSkillGap(currentSkills: string[], targetRole = "Software Engineer") {
-  const required = ROLE_SKILLS[targetRole] ?? ROLE_SKILLS["Software Engineer"];
+  const required = getRoleSkills(targetRole);
   const currentSet = new Set(currentSkills.map(normalize));
   const missing = required.filter((skill) => !currentSet.has(normalize(skill)));
   const matched = required.filter((skill) => currentSet.has(normalize(skill)));

@@ -2,14 +2,20 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import { Badge, EmptyState, PageHeader } from "../components/Ui";
-import type { Recommendation } from "../types";
+import type { ReadinessScore, Recommendation, WeeklyAction } from "../types";
 
 export function RecommendationsPage() {
   const [items, setItems] = useState<Recommendation[]>([]);
+  const [weeklyPlan, setWeeklyPlan] = useState<WeeklyAction[]>([]);
+  const [readiness, setReadiness] = useState<ReadinessScore | null>(null);
   const [skillGap, setSkillGap] = useState<any>(null);
 
   useEffect(() => {
-    api<{ items: Recommendation[] }>("/recommendations").then((data) => setItems(data.items));
+    api<{ items: Recommendation[]; weeklyPlan: WeeklyAction[]; readiness: ReadinessScore }>("/recommendations").then((data) => {
+      setItems(data.items);
+      setWeeklyPlan(data.weeklyPlan);
+      setReadiness(data.readiness);
+    });
     api("/skill-gap").then(setSkillGap);
   }, []);
 
@@ -22,6 +28,32 @@ export function RecommendationsPage() {
       />
 
       <section className="dashboard-grid">
+        <article className="card span-2">
+          <div className="section-title">
+            <h2>Personalized weekly action plan</h2>
+            {readiness && <Badge tone={readiness.score >= 70 ? "success" : "warn"}>{readiness.score}% ready</Badge>}
+          </div>
+          <div className="item-list">
+            {weeklyPlan.map((action) => (
+              <Link className="list-item action-item" key={`${action.type}-${action.title}`} to={action.actionUrl || "/dashboard"}>
+                <Badge tone={action.priority === "High" ? "warn" : "brand"}>{action.priority}</Badge>
+                <div>
+                  <h3>{action.title}</h3>
+                  <p>{action.reason}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </article>
+
+        <article className="card">
+          <h2>Next best action</h2>
+          <p>{readiness?.nextBestAction}</p>
+          <div className="timeline">
+            {readiness?.risks.map((risk) => <span key={risk}>{risk}</span>)}
+          </div>
+        </article>
+
         <article className="card span-2">
           <h2>Opportunity matches</h2>
           <div className="item-list">

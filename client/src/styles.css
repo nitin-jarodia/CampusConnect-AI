@@ -545,6 +545,70 @@ label {
   align-items: center;
 }
 
+.readiness-card {
+  background:
+    radial-gradient(circle at top right, rgba(49, 87, 255, 0.12), transparent 34%),
+    var(--surface);
+}
+
+.readiness-layout {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 22px;
+  align-items: center;
+  margin: 16px 0;
+}
+
+.readiness-bars {
+  display: grid;
+  gap: 12px;
+}
+
+.progress-row {
+  display: grid;
+  grid-template-columns: 92px 1fr 48px;
+  gap: 10px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 800;
+  text-transform: capitalize;
+}
+
+.progress-row div {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e5ebf5;
+}
+
+.progress-row i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(135deg, var(--brand), var(--accent));
+}
+
+.action-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  align-items: start;
+}
+
+.card-note {
+  margin: 0;
+  border-radius: 14px;
+  padding: 12px;
+  background: #f8fafc;
+  font-size: 0.9rem;
+}
+
+.mini-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+}
+
 @media (max-width: 1100px) {
   .app-shell {
     grid-template-columns: 1fr;
@@ -602,6 +666,12 @@ label {
 
   .notification-item {
     display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .readiness-layout,
+  .progress-row,
+  .action-item {
     grid-template-columns: 1fr;
   }
 }

@@ -8,6 +8,7 @@ import type {
   User
 } from "@prisma/client";
 import { parseList } from "./json.js";
+import { buildPlacementMatch } from "../services/intelligence.js";
 
 export function publicUser(user: User) {
   const { passwordHash: _passwordHash, ...safe } = user;
@@ -51,19 +52,18 @@ export function serializeCompany(company: Company, profile?: Profile | null, app
   const missingSkills = requiredSkills.filter(
     (skill) => !profileSkills.some((candidate) => candidate.toLowerCase() === skill.toLowerCase())
   );
+  const match = buildPlacementMatch(company, profile);
   const eligibility = profile
     ? {
-        eligible:
-          eligibleBranches.includes(profile.branch) &&
-          profile.cgpa >= company.minCgpa &&
-          profile.backlogs <= company.maxBacklogs,
+        eligible: Boolean(match?.eligible),
         reasons: [
-          eligibleBranches.includes(profile.branch) ? "Branch matches" : `Open to ${eligibleBranches.join(", ")}`,
+          match?.strengths[0] || (eligibleBranches.length ? `Open to ${eligibleBranches.join(", ")}` : "Open to all branches"),
           profile.cgpa >= company.minCgpa ? "CGPA criteria met" : `Needs CGPA ${company.minCgpa}+`,
           profile.backlogs <= company.maxBacklogs ? "Backlog criteria met" : `Max ${company.maxBacklogs} backlogs allowed`,
           missingSkills.length ? `Add ${missingSkills.slice(0, 3).join(", ")}` : "Core skills match"
         ],
-        missingSkills
+        missingSkills,
+        match
       }
     : null;
 
@@ -73,6 +73,7 @@ export function serializeCompany(company: Company, profile?: Profile | null, app
     eligibleBranches,
     requiredSkills,
     applied,
+    match,
     eligibility
   };
 }

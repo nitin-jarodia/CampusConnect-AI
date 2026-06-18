@@ -53,6 +53,24 @@ export function CompanyDetailPage() {
           </div>
         </article>
 
+        <article className="card">
+          <div className="section-title">
+            <h2>Placement match</h2>
+            <Badge tone={company.match?.eligible ? "success" : "warn"}>{company.match?.level}</Badge>
+          </div>
+          <div className="score-ring small">{company.match?.score ?? 0}%</div>
+          <div className="readiness-bars">
+            {company.match &&
+              Object.entries(company.match.breakdown).map(([label, value]) => (
+                <div className="progress-row" key={label}>
+                  <span>{label}</span>
+                  <div><i style={{ width: `${Math.min(100, value * 5)}%` }} /></div>
+                  <strong>{value}</strong>
+                </div>
+              ))}
+          </div>
+        </article>
+
         <article className="card span-2">
           <h2>Eligibility reasoning</h2>
           <div className="item-list">
@@ -77,6 +95,13 @@ export function CompanyDetailPage() {
         <article className="card span-2">
           <h2>Required skills</h2>
           <div className="tag-row">{company.requiredSkills.map((skill) => <Badge key={skill}>{skill}</Badge>)}</div>
+        </article>
+
+        <article className="card span-2">
+          <h2>How to become a stronger candidate</h2>
+          <div className="timeline">
+            {company.match?.nextActions.map((action) => <span key={action}>{action}</span>)}
+          </div>
         </article>
       </section>
     </div>

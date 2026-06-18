@@ -31,9 +31,9 @@ export function PlacementsPage() {
           <Link className="opportunity-card" to={`/placements/${company.id}`} key={company.id}>
             <div className="card-topline">
               <Badge tone={company.eligibility?.eligible ? "success" : "warn"}>
-                {company.eligibility?.eligible ? "Eligible" : "Improve match"}
+                {company.match?.level || (company.eligibility?.eligible ? "Eligible" : "Improve match")}
               </Badge>
-              <span>{company.packageLpa} LPA</span>
+              <span>{company.match?.score ?? 0}% match · {company.packageLpa} LPA</span>
             </div>
             <h2>{company.name}</h2>
             <p>{company.role} · {company.location}</p>
@@ -44,6 +44,7 @@ export function PlacementsPage() {
             <div className="tag-row">
               {company.requiredSkills.slice(0, 4).map((skill) => <Badge key={skill}>{skill}</Badge>)}
             </div>
+            {company.match?.nextActions?.[0] && <p className="card-note">{company.match.nextActions[0]}</p>}
           </Link>
         ))}
       </section>

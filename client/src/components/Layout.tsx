@@ -15,7 +15,7 @@ const navItems = [
 export function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const adminVisible = user?.role === "SUPER_ADMIN" || user?.role === "PLACEMENT_ADMIN";
+  const adminVisible = user?.role === "SUPER_ADMIN" || user?.role === "PLACEMENT_ADMIN" || user?.role === "ORGANIZER";
 
   return (
     <div className="app-shell">

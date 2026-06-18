@@ -2,7 +2,17 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import { Badge, EmptyState, PageHeader, StatCard } from "../components/Ui";
-import type { Company, EventItem, NotificationItem, Profile, Recommendation, ResumeReport } from "../types";
+import type {
+  Company,
+  EventItem,
+  NotificationItem,
+  Profile,
+  ReadinessScore,
+  Recommendation,
+  ResumeReport,
+  SmartAlert,
+  WeeklyAction
+} from "../types";
 
 type Dashboard = {
   profile: Profile | null;
@@ -10,6 +20,9 @@ type Dashboard = {
   eligibleCompanies: Company[];
   latestResume: ResumeReport | null;
   recommendations: Recommendation[];
+  readiness: ReadinessScore;
+  weeklyPlan: WeeklyAction[];
+  smartAlerts: SmartAlert[];
   notifications: NotificationItem[];
   stats: {
     upcomingEvents: number;
@@ -38,13 +51,63 @@ export function DashboardPage() {
       />
 
       <section className="stats-grid">
+        <StatCard label="Readiness score" value={`${data.readiness.score}%`} hint={data.readiness.level} />
         <StatCard label="Profile completion" value={`${data.stats.profileCompletion}%`} hint="Used for better matches" />
         <StatCard label="Eligible companies" value={data.stats.eligibleCompanies} hint="Based on live criteria" />
         <StatCard label="Resume score" value={data.stats.resumeScore || "Not analyzed"} hint="Upload to improve" />
-        <StatCard label="Unread alerts" value={data.stats.unreadNotifications} hint="Deadlines and updates" />
       </section>
 
       <section className="dashboard-grid">
+        <article className="card span-2 readiness-card">
+          <div className="section-title">
+            <h2>Student readiness score</h2>
+            <Badge tone={data.readiness.score >= 70 ? "success" : "warn"}>{data.readiness.level}</Badge>
+          </div>
+          <div className="readiness-layout">
+            <div className="score-ring">{data.readiness.score}%</div>
+            <div className="readiness-bars">
+              {Object.entries(data.readiness.breakdown).map(([label, value]) => (
+                <div className="progress-row" key={label}>
+                  <span>{label}</span>
+                  <div><i style={{ width: `${value}%` }} /></div>
+                  <strong>{value}%</strong>
+                </div>
+              ))}
+            </div>
+          </div>
+          <p><strong>Next best action:</strong> {data.readiness.nextBestAction}</p>
+        </article>
+
+        <article className="card">
+          <h2>Smart alerts</h2>
+          <div className="compact-list">
+            {data.smartAlerts.map((alert) => (
+              <Link to={alert.actionUrl || "/notifications"} key={`${alert.type}-${alert.title}`}>
+                <strong>{alert.title}</strong>
+                <small>{alert.message}</small>
+              </Link>
+            ))}
+          </div>
+        </article>
+
+        <article className="card span-2">
+          <div className="section-title">
+            <h2>This week’s action plan</h2>
+            <Link to="/recommendations">Open AI plan</Link>
+          </div>
+          <div className="item-list">
+            {data.weeklyPlan.map((action) => (
+              <Link className="list-item action-item" key={`${action.type}-${action.title}`} to={action.actionUrl || "/dashboard"}>
+                <Badge tone={action.priority === "High" ? "warn" : "brand"}>{action.priority}</Badge>
+                <div>
+                  <h3>{action.title}</h3>
+                  <p>{action.reason}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </article>
+
         <article className="card span-2">
           <div className="section-title">
             <h2>AI recommendations</h2>

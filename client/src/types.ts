@@ -57,6 +57,23 @@ export type Company = {
     eligible: boolean;
     reasons: string[];
     missingSkills: string[];
+    match?: PlacementMatch;
+  };
+  match?: PlacementMatch;
+};
+
+export type PlacementMatch = {
+  score: number;
+  eligible: boolean;
+  level: "Excellent" | "Strong" | "Developing" | "Blocked";
+  blockers: string[];
+  strengths: string[];
+  nextActions: string[];
+  breakdown: {
+    branch: number;
+    cgpa: number;
+    backlogs: number;
+    skills: number;
   };
 };
 
@@ -88,4 +105,35 @@ export type NotificationItem = {
   read: boolean;
   actionUrl?: string;
   createdAt: string;
+};
+
+export type SmartAlert = {
+  type: string;
+  title: string;
+  message: string;
+  priority: "High" | "Medium" | "Low";
+  actionUrl?: string;
+};
+
+export type WeeklyAction = {
+  type: string;
+  title: string;
+  priority: "High" | "Medium" | "Low";
+  reason: string;
+  actionUrl?: string;
+};
+
+export type ReadinessScore = {
+  score: number;
+  level: string;
+  breakdown: {
+    profile: number;
+    resume: number;
+    skills: number;
+    placements: number;
+    engagement: number;
+  };
+  strengths: string[];
+  risks: string[];
+  nextBestAction: string;
 };
