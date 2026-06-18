@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import { Badge, EmptyState, PageHeader } from "../components/Ui";
-import type { Company } from "../types";
+import type { Company, Recommendation } from "../types";
 
 export function PlacementsPage() {
   const [companies, setCompanies] = useState<Company[]>([]);
@@ -11,6 +11,7 @@ export function PlacementsPage() {
   const [sort, setSort] = useState("deadline");
   const [eligibleOnly, setEligibleOnly] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
 
   useEffect(() => {
     setLoading(true);
@@ -23,6 +24,10 @@ export function PlacementsPage() {
       .then((data) => setCompanies(data.items))
       .finally(() => setLoading(false));
   }, [search, skill, sort, eligibleOnly]);
+
+  useEffect(() => {
+    api<{ companyRecommendations: Recommendation[] }>("/recommendations").then((data) => setRecommendations(data.companyRecommendations.slice(0, 3)));
+  }, []);
 
   return (
     <div className="page">
@@ -45,6 +50,16 @@ export function PlacementsPage() {
           Eligible only
         </label>
       </div>
+
+      <section className="recommendation-strip">
+        {recommendations.map((item) => (
+          <Link to={`/placements/${item.targetId}`} className="mini-recommendation" key={item.targetId}>
+            <Badge tone={item.eligibilityStatus === "Eligible" ? "success" : "warn"}>{item.score}% match</Badge>
+            <strong>{item.title}</strong>
+            <small>{item.nextAction}</small>
+          </Link>
+        ))}
+      </section>
 
       {loading && <div className="card">Loading placement drives...</div>}
       <section className="cards-grid">

@@ -8,6 +8,7 @@ import type {
   NotificationItem,
   Profile,
   ReadinessScore,
+  Recommendation,
   ResumeReport,
   SmartAlert
 } from "../types";
@@ -17,6 +18,8 @@ type Dashboard = {
   registeredEvents: EventItem[];
   eligibleCompanies: Company[];
   latestResume: ResumeReport | null;
+  eventRecommendations: Recommendation[];
+  companyRecommendations: Recommendation[];
   readiness: ReadinessScore;
   smartAlerts: SmartAlert[];
   notifications: NotificationItem[];
@@ -72,6 +75,39 @@ export function DashboardPage() {
             </div>
           </div>
           <p><strong>Next best action:</strong> {data.readiness.nextBestAction}</p>
+        </article>
+
+        <article className="card span-2">
+          <div className="section-title">
+            <h2>Recommended events</h2>
+            <Link to="/recommendations">View Career AI</Link>
+          </div>
+          <div className="item-list">
+            {data.eventRecommendations.map((item) => (
+              <Link className="list-item" to={`/events/${item.targetId}`} key={item.targetId}>
+                <Badge tone="brand">{item.score}%</Badge>
+                <div>
+                  <h3>{item.title}</h3>
+                  <p>{item.reason}</p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </article>
+
+        <article className="card">
+          <div className="section-title">
+            <h2>Recommended drives</h2>
+            <Link to="/placements">Open portal</Link>
+          </div>
+          <div className="compact-list">
+            {data.companyRecommendations.map((item) => (
+              <Link to={`/placements/${item.targetId}`} key={item.targetId}>
+                <strong>{item.title}</strong>
+                <small>{item.score}% match · {item.eligibilityStatus}</small>
+              </Link>
+            ))}
+          </div>
         </article>
 
         <article className="card">

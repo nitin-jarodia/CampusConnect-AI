@@ -84,6 +84,11 @@ export type Recommendation = {
   title: string;
   score: number;
   reason: string;
+  strengths?: string[];
+  missingRequirements?: string[];
+  eligibilityStatus?: string;
+  nextAction?: string;
+  matchedSignals?: string[];
 };
 
 export type ResumeReport = {
@@ -137,4 +142,29 @@ export type ReadinessScore = {
   strengths: string[];
   risks: string[];
   nextBestAction: string;
+};
+
+export type SkillGapResult = {
+  targetRole: string;
+  score: number;
+  matched: string[];
+  missing: string[];
+  weakAreas: string[];
+  priority: { skill: string; priority: "High" | "Medium" | "Low"; nextStep: string }[];
+  explanation: string;
+  targetRoles: string[];
+  roadmapPlan: {
+    targetRole: string;
+    readinessScore: number;
+    summary: string;
+    months: {
+      month: string;
+      focus: string;
+      skills: string[];
+      project: string;
+      practice: string;
+      milestone: string;
+    }[];
+    milestones: string[];
+  };
 };

@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { Role } from "@prisma/client";
+import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
-import { parseList } from "../lib/json.js";
+import { parseList, stringifyList } from "../lib/json.js";
 import { publicUser } from "../lib/serializers.js";
 import { requireAuth, requireRole, type AuthRequest } from "../middleware/auth.js";
 import { buildPlacementMatch, buildReadinessScore } from "../services/intelligence.js";
@@ -27,6 +28,18 @@ adminRouter.get("/analytics", async (req: AuthRequest, res) => {
       acc[skill] = (acc[skill] || 0) + 1;
       return acc;
     }, {});
+  const categoryCounts = events.reduce<Record<string, number>>((acc, event) => {
+    acc[event.category] = (acc[event.category] || 0) + event.registrations.length;
+    return acc;
+  }, {});
+  const branchEligibility = companies.map((company) => ({
+    id: company.id,
+    name: company.name,
+    branches: parseList(company.eligibleBranches).map((branch) => ({
+      branch,
+      eligibleStudents: profiles.filter((profile) => profile.branch === branch && buildPlacementMatch(company, profile)?.eligible).length
+    }))
+  }));
 
   return res.json({
     totals: {
@@ -60,7 +73,10 @@ adminRouter.get("/analytics", async (req: AuthRequest, res) => {
                 seats: event.seats,
                 registrations: event.registrations.length,
                 attendanceMarked: event.registrations.filter((item) => item.status === "ATTENDED").length,
-                fillRate: Math.round((event.registrations.length / event.seats) * 100)
+                fillRate: Math.round((event.registrations.length / event.seats) * 100),
+                status: event.status,
+                category: event.category,
+                startsAt: event.startsAt
               }))
               .sort((a, b) => b.registrations - a.registrations),
             nextAction: "Review registrations, export participant lists, and mark attendance after events."
@@ -82,7 +98,8 @@ adminRouter.get("/analytics", async (req: AuthRequest, res) => {
               topRisks: companies
                 .filter((company) => company.applications.length === 0)
                 .map((company) => `${company.name} has no applications yet.`)
-                .slice(0, 4)
+                .slice(0, 4),
+              branchEligibility
             }
           : {
               type: "SUPER_ADMIN",
@@ -107,11 +124,88 @@ adminRouter.get("/analytics", async (req: AuthRequest, res) => {
     engagement: {
       registrationsPerEvent: events.length ? Math.round((eventRegistrations / events.length) * 10) / 10 : 0,
       applicationsPerCompany: companies.length ? Math.round((applications / companies.length) * 10) / 10 : 0
-    }
+    },
+    eventCategoryEngagement: Object.entries(categoryCounts)
+      .map(([category, registrations]) => ({ category, registrations }))
+      .sort((a, b) => b.registrations - a.registrations)
   });
 });
 
 adminRouter.get("/users", async (_req, res) => {
   const users = await prisma.user.findMany({ include: { profile: true }, orderBy: { createdAt: "desc" } });
   return res.json({ users: users.map(publicUser) });
+});
+
+const adminEventSchema = z.object({
+  title: z.string().min(3),
+  category: z.string().min(2),
+  club: z.string().min(2),
+  description: z.string().min(10),
+  venue: z.string().min(2),
+  startsAt: z.coerce.date(),
+  endsAt: z.coerce.date(),
+  seats: z.coerce.number().int().min(1),
+  branchEligibility: z.array(z.string()).default([]),
+  minYear: z.coerce.number().int().min(1).max(5).optional().nullable(),
+  maxYear: z.coerce.number().int().min(1).max(5).optional().nullable(),
+  tags: z.array(z.string()).default([])
+});
+
+adminRouter.get("/organizer/events", requireRole(Role.ORGANIZER, Role.SUPER_ADMIN), async (req: AuthRequest, res) => {
+  const events = await prisma.event.findMany({
+    where: req.user!.role === Role.SUPER_ADMIN ? undefined : { organizerId: req.user!.id },
+    include: { registrations: { include: { user: { include: { profile: true } } } }, bookmarks: true },
+    orderBy: { startsAt: "asc" }
+  });
+  return res.json({ events });
+});
+
+adminRouter.post("/organizer/events", requireRole(Role.ORGANIZER, Role.SUPER_ADMIN), async (req: AuthRequest, res, next) => {
+  try {
+    const input = adminEventSchema.parse(req.body);
+    const event = await prisma.event.create({
+      data: {
+        ...input,
+        organizerId: req.user!.id,
+        branchEligibility: stringifyList(input.branchEligibility),
+        tags: stringifyList(input.tags)
+      }
+    });
+    return res.status(201).json({ event });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+adminRouter.patch("/organizer/registrations/:id/attendance", requireRole(Role.ORGANIZER, Role.SUPER_ADMIN), async (req, res) => {
+  const registration = await prisma.eventRegistration.update({
+    where: { id: String(req.params.id) },
+    data: { status: "ATTENDED" }
+  });
+  return res.json({ registration });
+});
+
+adminRouter.post("/organizer/announcements", requireRole(Role.ORGANIZER, Role.SUPER_ADMIN), async (req: AuthRequest, res, next) => {
+  try {
+    const input = z.object({ title: z.string().min(3), body: z.string().min(10), audience: z.string().default("EVENT_PARTICIPANTS") }).parse(req.body);
+    const announcement = await prisma.announcement.create({
+      data: {
+        authorId: req.user!.id,
+        audience: input.audience,
+        title: input.title,
+        body: input.body
+      }
+    });
+    return res.status(201).json({ announcement });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+adminRouter.get("/placement/drives", requireRole(Role.PLACEMENT_ADMIN, Role.SUPER_ADMIN), async (_req, res) => {
+  const drives = await prisma.company.findMany({
+    include: { applications: { include: { user: { include: { profile: true } } } } },
+    orderBy: { deadline: "asc" }
+  });
+  return res.json({ drives });
 });

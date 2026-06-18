@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import { Badge, EmptyState, PageHeader } from "../components/Ui";
-import type { EventItem } from "../types";
+import type { EventItem, Recommendation } from "../types";
 
 export function EventsPage() {
   const [events, setEvents] = useState<EventItem[]>([]);
@@ -10,6 +10,7 @@ export function EventsPage() {
   const [category, setCategory] = useState("");
   const [sort, setSort] = useState("upcoming");
   const [loading, setLoading] = useState(true);
+  const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
 
   useEffect(() => {
     setLoading(true);
@@ -21,6 +22,10 @@ export function EventsPage() {
       .then((data) => setEvents(data.items))
       .finally(() => setLoading(false));
   }, [search, category, sort]);
+
+  useEffect(() => {
+    api<{ eventRecommendations: Recommendation[] }>("/recommendations").then((data) => setRecommendations(data.eventRecommendations.slice(0, 3)));
+  }, []);
 
   return (
     <div className="page">
@@ -44,6 +49,16 @@ export function EventsPage() {
           <option value="newest">Newest</option>
         </select>
       </div>
+
+      <section className="recommendation-strip">
+        {recommendations.map((item) => (
+          <Link to={`/events/${item.targetId}`} className="mini-recommendation" key={item.targetId}>
+            <Badge tone="brand">{item.score}% match</Badge>
+            <strong>{item.title}</strong>
+            <small>{item.reason}</small>
+          </Link>
+        ))}
+      </section>
 
       {loading && <div className="card">Loading events...</div>}
       <section className="cards-grid">

@@ -2,21 +2,39 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import { Badge, EmptyState, PageHeader } from "../components/Ui";
-import type { ReadinessScore, Recommendation, WeeklyAction } from "../types";
+import type { ReadinessScore, Recommendation, SkillGapResult, WeeklyAction } from "../types";
 
 export function RecommendationsPage() {
   const [items, setItems] = useState<Recommendation[]>([]);
+  const [eventRecommendations, setEventRecommendations] = useState<Recommendation[]>([]);
+  const [companyRecommendations, setCompanyRecommendations] = useState<Recommendation[]>([]);
   const [weeklyPlan, setWeeklyPlan] = useState<WeeklyAction[]>([]);
   const [readiness, setReadiness] = useState<ReadinessScore | null>(null);
-  const [skillGap, setSkillGap] = useState<any>(null);
+  const [skillGap, setSkillGap] = useState<SkillGapResult | null>(null);
+  const [targetRole, setTargetRole] = useState("Software Engineer");
 
-  useEffect(() => {
-    api<{ items: Recommendation[]; weeklyPlan: WeeklyAction[]; readiness: ReadinessScore }>("/recommendations").then((data) => {
+  async function load(role = targetRole) {
+    api<{
+      items: Recommendation[];
+      eventRecommendations: Recommendation[];
+      companyRecommendations: Recommendation[];
+      weeklyPlan: WeeklyAction[];
+      readiness: ReadinessScore;
+    }>("/recommendations").then((data) => {
       setItems(data.items);
+      setEventRecommendations(data.eventRecommendations);
+      setCompanyRecommendations(data.companyRecommendations);
       setWeeklyPlan(data.weeklyPlan);
       setReadiness(data.readiness);
     });
-    api("/skill-gap").then(setSkillGap);
+    api<SkillGapResult>(`/skill-gap?role=${encodeURIComponent(role)}`).then((data) => {
+      setSkillGap(data);
+      setTargetRole(data.targetRole);
+    });
+  }
+
+  useEffect(() => {
+    load();
   }, []);
 
   return (
@@ -24,7 +42,14 @@ export function RecommendationsPage() {
       <PageHeader
         eyebrow="Explainable AI"
         title="Recommended next moves"
-        description="Every match score is based on your profile, interests, skills, branch, CGPA, and placement criteria."
+        description="Explainable event matches, company matches, role readiness, and a practical roadmap based on your profile and resume."
+        actions={
+          <select value={targetRole} onChange={(event) => load(event.target.value)}>
+            {(skillGap?.targetRoles || ["Software Engineer", "AI Engineer", "Data Scientist", "Product Manager", "Web Developer", "Backend Developer"]).map((role) => (
+              <option key={role}>{role}</option>
+            ))}
+          </select>
+        }
       />
 
       <section className="dashboard-grid">
@@ -55,18 +80,31 @@ export function RecommendationsPage() {
         </article>
 
         <article className="card span-2">
-          <h2>Opportunity matches</h2>
+          <h2>Event recommendations</h2>
           <div className="item-list">
-            {items.map((item) => (
-              <Link className="list-item" key={`${item.type}-${item.targetId}`} to={item.type === "EVENT" ? `/events/${item.targetId}` : `/placements/${item.targetId}`}>
+            {eventRecommendations.map((item) => (
+              <Link className="list-item" key={`${item.type}-${item.targetId}`} to={`/events/${item.targetId}`}>
                 <Badge tone="brand">{item.score}%</Badge>
                 <div>
                   <h3>{item.title}</h3>
                   <p>{item.reason}</p>
+                  {item.matchedSignals?.length ? <small>Because you liked {item.matchedSignals.join(", ")}</small> : null}
                 </div>
               </Link>
             ))}
-            {!items.length && <EmptyState title="No recommendations" body="Add more interests and skills to your profile." />}
+            {!eventRecommendations.length && <EmptyState title="No event recommendations" body="Add interests, skills, or bookmarks to improve event matching." />}
+          </div>
+        </article>
+
+        <article className="card">
+          <h2>Company recommendations</h2>
+          <div className="compact-list">
+            {companyRecommendations.map((item) => (
+              <Link to={`/placements/${item.targetId}`} key={`${item.type}-${item.targetId}`}>
+                <strong>{item.title}</strong>
+                <small>{item.score}% · {item.eligibilityStatus} · {item.nextAction}</small>
+              </Link>
+            ))}
           </div>
         </article>
 
@@ -80,10 +118,25 @@ export function RecommendationsPage() {
         </article>
 
         <article className="card span-2">
-          <h2>Learning roadmap</h2>
+          <h2>Career roadmap</h2>
+          <div className="roadmap-grid">
+            {skillGap?.roadmapPlan.months.map((month) => (
+              <div className="roadmap-card" key={month.month}>
+                <Badge tone="brand">{month.month}</Badge>
+                <h3>{month.focus}</h3>
+                <p>{month.project}</p>
+                <small>{month.practice}</small>
+                <strong>{month.milestone}</strong>
+              </div>
+            ))}
+          </div>
+        </article>
+
+        <article className="card">
+          <h2>Priority learning order</h2>
           <div className="timeline">
-            {skillGap?.roadmap?.map((step: any) => (
-              <span key={step.skill}><strong>{step.step}. {step.skill}</strong>{step.action}</span>
+            {skillGap?.priority.map((item) => (
+              <span key={item.skill}><strong>{item.priority}: {item.skill}</strong>{item.nextStep}</span>
             ))}
           </div>
         </article>

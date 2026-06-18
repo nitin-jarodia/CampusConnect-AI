@@ -7,19 +7,26 @@ import type { NotificationItem, SmartAlert } from "../types";
 export function NotificationsPage() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [smartAlerts, setSmartAlerts] = useState<SmartAlert[]>([]);
+  const [category, setCategory] = useState("");
 
   async function load() {
-    const data = await api<{ notifications: NotificationItem[]; smartAlerts: SmartAlert[] }>("/notifications");
+    const params = category ? `?category=${category}` : "";
+    const data = await api<{ notifications: NotificationItem[]; smartAlerts: SmartAlert[] }>(`/notifications${params}`);
     setNotifications(data.notifications);
     setSmartAlerts(data.smartAlerts);
   }
 
   useEffect(() => {
     load();
-  }, []);
+  }, [category]);
 
   async function markRead(id: string) {
     await api(`/notifications/${id}/read`, { method: "PATCH" });
+    load();
+  }
+
+  async function markAllRead() {
+    await api("/notifications/read-all", { method: "PATCH" });
     load();
   }
 
@@ -29,6 +36,19 @@ export function NotificationsPage() {
         eyebrow="Notification center"
         title="Stay ahead of campus deadlines"
         description="Event reminders, placement alerts, resume updates, and announcements are kept in one place."
+        actions={
+          <>
+            <select value={category} onChange={(event) => setCategory(event.target.value)}>
+              <option value="">All categories</option>
+              <option value="EVENT">Events</option>
+              <option value="PLACEMENT">Placements</option>
+              <option value="RESUME">Resume</option>
+              <option value="ANNOUNCEMENT">Announcements</option>
+              <option value="SYSTEM">System</option>
+            </select>
+            <button className="secondary-button" onClick={markAllRead}>Mark all read</button>
+          </>
+        }
       />
 
       <section className="dashboard-grid">
